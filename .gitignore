@@ -29,6 +29,9 @@
 !/data/review-log/tmp-file/ingestion/.gitkeep
 !/data/review-log/tmp-file/deletion/
 !/data/review-log/tmp-file/deletion/.gitkeep
+!/data/feedback/
+!/data/feedback/files/
+!/data/feedback/files/.gitkeep
 
 # 即使位于允许的源码、文档目录，也不追踪凭据、环境或缓存。
 .env

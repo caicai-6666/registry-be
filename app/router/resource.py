@@ -3,6 +3,7 @@
 import logging
 import mimetypes
 from typing import Annotated
+from urllib.parse import quote
 
 import aiomysql
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, Request, Response
@@ -12,10 +13,12 @@ from app.infrastructure.knowledge import AvatarProxyError
 from app.router.dependency import (
     ResourceRepositoryDependency, IngestionReviewServiceDependency,
     ReviewID, ingestion_review_error, AuthenticatedUserDependency,
-    _bearer_access_token,
+    PlatformAdminUserDependency, _bearer_access_token,
 )
+from app.router.feedback import FeedbackServiceDependency
 from app.model.file_level import FILE_LEVEL
 from app.model.resource import StoredResource
+from app.service.feedback import FeedbackServiceError
 from app.service.review_files import ReviewFileService
 from app.schema.resource_access import ServiceFileRequest
 from app.service.service_file_auth import ServiceFileAuthError
@@ -229,3 +232,37 @@ def original_file_response(filename: str, content: bytes) -> Response:
         "Cache-Control": "no-store", "Content-Disposition": f'attachment; filename="{filename}"',
         "X-Content-Type-Options": "nosniff",
     })
+
+
+@router.get(
+    "/feedbacks/{feedback_id}/files/{file_id}",
+    summary="读取当前用户自己提交的反馈截图附件",
+    responses={
+        200: {"content": {"image/png": {}, "image/jpeg": {}, "image/webp": {}}},
+        404: {"description": "反馈记录或截图不存在，或不属于当前用户"},
+        409: {"description": "截图本地副本校验失败"},
+    },
+)
+async def read_feedback_file(
+    user: PlatformAdminUserDependency,
+    service: FeedbackServiceDependency,
+    feedback_id: Annotated[str, Path(min_length=1, max_length=128, description="反馈唯一编号。")],
+    file_id: Annotated[str, Path(min_length=1, max_length=128, description="反馈截图唯一标识。")],
+) -> Response:
+    try:
+        content, media_type, download_name = await service.read_feedback_file(
+            userid=user.userid,
+            feedback_id=feedback_id,
+            file_id=file_id,
+        )
+    except FeedbackServiceError as exc:
+        raise HTTPException(exc.status_code, detail=exc.detail, headers={"Cache-Control": "no-store"}) from None
+    return Response(
+        content,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f"inline; filename*=UTF-8''{quote(download_name, safe='')}",
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )

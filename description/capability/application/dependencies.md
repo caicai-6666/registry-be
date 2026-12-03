@@ -43,6 +43,7 @@ conda activate registry-be
 | `aiomysql[rsa]` | 异步连接 MySQL，并提供 RSA 认证依赖。 |
 | `fastapi` | 构建后端 HTTP API。 |
 | `uvicorn[standard]` | 运行 ASGI 服务，包含标准运行扩展。 |
+| `python-multipart` | 解析 `multipart/form-data` 表单与用户反馈截图上传。 |
 | `httpx` | 异步调用中间件 HTTP 接口。 |
 | `python-dotenv` | 读取项目根目录的环境配置。 |
 | `pydantic` | 校验中间件配置和会话响应，隐藏敏感字段。 |

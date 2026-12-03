@@ -14,8 +14,8 @@ RUN python -m pip install --no-cache-dir -r requirement.txt \
 # 使用普通用户运行服务，并为后续 SQLite 与其他本地数据预留可写目录。
 RUN groupadd --gid 10001 app \
     && useradd --uid 10001 --gid app --no-create-home app \
-    && mkdir -p /workspace/data \
-    && chown app:app /workspace/data
+    && mkdir -p /workspace/data/feedback/files \
+    && chown -R app:app /workspace/data
 
 COPY --chown=app:app app ./app
 

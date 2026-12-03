@@ -32,7 +32,7 @@ chmod 600 .env
 | 应用 | `app/**/*.py` 与 `app/infrastructure/sqlite_schema.sql`，对应镜像运行代码及 SQLite 启动初始化。 |
 | 部署 | `Dockerfile`、`requirement.txt`、`.dockerignore`、`.gitignore` 与 `.env.example`，用于构建及配置。 |
 | 描述文档 | `README.md`、`AGENTS.md` 与 `description/**/*.md`，保存项目说明、开发规范和接口契约。 |
-| 目录层级 | `data/resource/.gitkeep`、`data/review-log/tmp-file/ingestion/.gitkeep`、`data/review-log/tmp-file/deletion/.gitkeep`，保留固定运行目录及其父目录。 |
+| 目录层级 | `data/resource/.gitkeep`、`data/review-log/tmp-file/ingestion/.gitkeep`、`data/review-log/tmp-file/deletion/.gitkeep`、`data/feedback/files/.gitkeep`，保留固定运行目录及其父目录。 |
 
 真实 `.env`、数据库、文件原件、日志、平台子目录、开发环境，以及 `tests/`、`experiment/`、`scripts/` 均不提交。忽略规则不删除本地文件；文档中的本地测试与实验命令需要另备对应工具与样本，新克隆不包含这些内容。
 
@@ -54,6 +54,12 @@ Dockerfile 只复制依赖文件与 `app/`，运行数据仍通过挂载持久�
 | `SQLITE_BUSY_TIMEOUT_SECONDS` | `5` | SQLite 锁等待上限秒数。 |
 | `OPENAI_API_KEY` | 空 | 模型服务密钥。 |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | 模型服务地址。 |
+| `FEEDBACK_DIRECTORY` | `data/feedback` | 用户需求反馈独立 SQLite（`feedbacks.db`）与截图副本（`files/`）存储目录。 |
+| `FEEDBACK_RESULT_POLL_INTERVAL_SECONDS` | `30` | 后台轮询中间件反馈处理结果的间隔秒数。 |
+| `FEEDBACK_RESULT_BATCH_SIZE` | `10` | 单轮拉取中间件反馈处理结果的最大条数（1～100）。 |
+| `FEEDBACK_MAX_FILES` | `5` | 单条用户反馈最多上传的截图数量（1～20）。 |
+| `FEEDBACK_MAX_FILE_BYTES` | `10485760` | 单张反馈截图大小上限字节数（默认 10 MiB）。 |
+| `FEEDBACK_RESULT_CONSUMER_ENABLED` | `true` | 是否随中间件会话启用反馈处理结果后台消费者。 |
 
 MySQL 连接参数用于正式资源查询、入库与删除接收中的资源核对，以及人工批准后的正式写入。[正式文件目录 API](../../api/catalog.md)可在关闭后台消费时独立使用，首次请求时建立连接。[SQLite 基础设施](../infrastructure/sqlite.md)在应用启动时初始化两张审核表，入库接收与工作流会在 ACK 前保存审核记录；[人工入库审核服务](ingestion-review.md)与[人工删除审核服务](deletion-review.md)保存决定并恢复未完成处理，关闭消息消费也可审核已有申请。OpenAI 配置预留给后续功能。MySQL 超时配置以[数据库连接说明](../infrastructure/mysql.md#后端连接配置)为准。
 
@@ -196,9 +202,11 @@ SHOW CREATE TABLE employees;
 
 运行配置统一来自 deploy 根目录 `.env`，由 Compose `environment` 显式映射；registry 专属项通常加 `REGISTRY_` 前缀，共享数据库、中间件地址和知识后端地址按部署模板填写。不再读取 `REGISTRY_BACKEND_ENV_FILE` 或子项目 `.env`，本项目 `.env` 仅用于 IDE 独立运行。生产 `APP_PATH_PREFIX` 固定为空。
 
-Compose 使用 `backend-data:/workspace/data` 持久化运行数据。头像缓存、钉钉代理等均须在 deploy 配置中填写对应变量；容器访问宿主机代理不能使用 `127.0.0.1`，应使用容器可达地址及实际端口（本机代理为 22888）。完整步骤见[统一部署说明](../../../../knowledge-accumulation-deploy/readme.md)。手工 `docker run` 示例与 Compose 使用独立数据卷，不自动迁移。
+Compose 使用 `backend-data:/workspace/data` 持久化运行数据。头像缓存、钉钉代理等均须在 deploy 配置中填写对应变量；容器访问宿主机代理不能使用 `127.0.0.1`，应使用容器可达地址及实际端口（本机代理为 22888）。用户需求反馈配置 `FEEDBACK_*` 对应 deploy 根目录 `.env` 中的 `REGISTRY_FEEDBACK_*`（容器内存储目录默认 `/workspace/data/feedback`，随现有 `backend-data` 命名卷持久化）。完整步骤见[统一部署说明](../../../../knowledge-accumulation-deploy/readme.md)。手工 `docker run` 示例与 Compose 使用独立数据卷，不自动迁移。
 
 本次心跳恢复优化与额外生成通行证不新增依赖、环境变量或数据库迁移，无需修改 Dockerfile 或 Compose；需更新部署源码并重建 backend 镜像。`REGISTRY_MIDDLEWARE_RETRY_INTERVAL_SECONDS=30` 可以保留，心跳失败已由代码限制短间隔重试。保持单实例、单 worker，前端按[审核接口](../../api/ingestion-review.md)传递 `generate_new_passport`。
+
+接入用户需求反馈通道与 `supports_auto_ops` 兼容时，新增 `python-multipart` 依赖与 6 项 `REGISTRY_FEEDBACK_*` 环境变量，不涉及 MySQL 迁移；上线前须先更新 `middleware-service`、补齐 deploy `.env` 的反馈变量并重建 `backend` 镜像。
 
 Compose 同时提供 `registry-frontend` 服务（默认宿主机端口 `23080`），容器内 Nginx 直接向 `backend:8000` 转发完整生产 API 路径。前端与知识入口需要外层网关提供同源访问，详见[统一部署说明](../../../../knowledge-accumulation-deploy/readme.md#注册中心前端)。
 

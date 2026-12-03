@@ -28,6 +28,12 @@
 | [获取待删除审核列表](deletion-review.md#获取待删除审核列表) | `GET` | `/knowledge-accumulation/registry/api/deletion-review/list` |
 | [按审核员获取删除审核历史](deletion-review.md#按审核员获取删除审核历史) | `GET` | `/knowledge-accumulation/registry/api/deletion-review/history` |
 | [确定删除最终审核结果](deletion-review.md#确定删除最终审核结果) | `POST` | `/knowledge-accumulation/registry/api/deletion-review/{review_id}/decision` |
+| [查询反馈通道状态](feedback.md#查询反馈通道状态) | `GET` | `/knowledge-accumulation/registry/api/feedbacks/channel-status` |
+| [发起用户反馈](feedback.md#发起用户反馈) | `POST` | `/knowledge-accumulation/registry/api/feedbacks` |
+| [获取本人反馈列表](feedback.md#获取本人反馈列表) | `GET` | `/knowledge-accumulation/registry/api/feedbacks` |
+| [获取本人单条反馈详情](feedback.md#获取本人单条反馈详情) | `GET` | `/knowledge-accumulation/registry/api/feedbacks/{feedback_id}` |
+| [标记反馈结果已读](feedback.md#标记反馈结果已读) | `POST` | `/knowledge-accumulation/registry/api/feedbacks/{feedback_id}/read` |
+| [读取用户反馈截图](resource.md#读取用户反馈截图) | `GET` | `/knowledge-accumulation/registry/api/resource/feedbacks/{feedback_id}/files/{file_id}` |
 
 ---
 

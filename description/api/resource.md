@@ -9,6 +9,7 @@
 | [代理读取用户头像](#代理读取用户头像) | `GET` | `/knowledge-accumulation/registry/api/resource/avatar/{filename}` |
 | [按 ID 获取正式文件原件](#按-id-获取正式文件原件) | `GET` | `/knowledge-accumulation/registry/api/resource/file/{resource_id}` |
 | [按审核 ID 获取待入库文件原件](#按审核-id-获取待入库文件原件) | `GET` | `/knowledge-accumulation/registry/api/resource/ingestion/{review_id}` |
+| [读取用户反馈截图](#读取用户反馈截图) | `GET` | `/knowledge-accumulation/registry/api/resource/feedbacks/{feedback_id}/files/{file_id}` |
 | [按用户权限获取正式文件原件](#按用户权限获取正式文件原件) | `GET` | `/knowledge-accumulation/registry/api/resource/authorized-file/{resource_id}` |
 | [可信后台代用户获取正式文件原件](#可信后台代用户获取正式文件原件) | `POST` | `/knowledge-accumulation/registry/api/resource/service-authorized-file/{resource_id}` |
 
@@ -203,6 +204,16 @@ curl --fail 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/resource
 仅从 SQLite 的 `pending` 且未确定 `decision` 的申请定位附件，读取根目录为 `REVIEW_LOG_ROOT/tmp-file/ingestion`。不查询 MySQL，不回退到 resource 或删除保留目录。读取沿用安全平台名、附件名、目录句柄和文件大小限制，不修改原件。
 
 同一进程内与该申请的审核处理共用锁。审批完成后，待审接口返回 `409`；通过时改用正式 `resource_id` 拉取原件，拒绝附件保留但此接口不提供历史审核附件访问。
+
+---
+
+## 读取用户反馈截图
+
+`GET /knowledge-accumulation/registry/api/resource/feedbacks/{feedback_id}/files/{file_id}`，读取当前登录管理员自己提交的用户反馈截图本地副本。
+
+- **认证与归属隔离：** 必须通过中央登录与注册中心管理员校验，且仅允许反馈发起人读取；记录不存在、截图不存在或归属其他管理员时统一返回 `404`。
+- **成功响应：** `200 OK`，返回 `image/png`、`image/jpeg` 或 `image/webp` 原始字节，附带 `Content-Disposition: inline; filename*=UTF-8''...`、`Cache-Control: private, no-store` 与 `X-Content-Type-Options: nosniff`。
+- **错误响应：** 本地副本缺失或大小/SHA-256 校验失败返回 `409`，不暴露真实磁盘路径。
 
 ---
 

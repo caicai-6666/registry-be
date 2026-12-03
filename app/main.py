@@ -1,7 +1,8 @@
 """知识沉淀注册中心后端的 ASGI 应用入口与服务生命周期。"""
 
-import os
+import asyncio
 import logging
+import os
 
 # 路由与头像代理在导入时读取前缀，必须先设置，不能依赖热重载子进程重新导入。
 if __name__ == "__main__":
@@ -44,10 +45,12 @@ from app.router.resource import service_router as resource_service_router
 from app.service.service_file_auth import ServiceFileAuth
 from app.router.ingestion_review import router as ingestion_review_router
 from app.router.deletion_review import router as deletion_review_router
+from app.router.feedback import router as feedback_router
 
 from app.config.middleware import MiddlewareSettings, load_middleware_settings
 from app.config.database import load_mysql_settings
 from app.config.deletion import DeletionSettings, load_deletion_settings
+from app.config.feedback import FeedbackSettings, load_feedback_settings
 from app.config.embedding import load_embedding_settings
 from app.config.file_deduplication import load_file_deduplication_settings
 from app.config.mllm import load_mllm_settings
@@ -57,6 +60,7 @@ from app.config.platform_directory import PlatformDirectorySettings, load_platfo
 from app.config.ingestion import IngestionSettings, load_ingestion_settings
 from app.config.sqlite import SQLiteSettings, load_sqlite_settings
 from app.infrastructure.sqlite import SQLiteDatabase
+from app.infrastructure.feedback_store import SQLiteFeedbackStore
 from app.infrastructure.middleware import MiddlewareClient
 from app.infrastructure.mllm import MLLMClient
 from app.agent.file_deduplication.context import FileDeduplicationContext
@@ -79,6 +83,8 @@ from app.service.platform_directory import PlatformDirectoryService
 from app.service.review_files import ReviewFileService
 from app.service.ingestion_review import IngestionReviewService
 from app.service.deletion_review import DeletionReviewService
+from app.service.feedback import FeedbackService
+from app.service.feedback_result_consumer import FeedbackResultConsumer
 from app.workflow.ingestion.context import IngestionWorkflowContext
 
 
@@ -92,6 +98,7 @@ def create_app(
     deletion_settings: DeletionSettings | None = None,
     knowledge_settings: KnowledgeSettings | None = None,
     dingtalk_settings: DingTalkSettings | None = None,
+    feedback_settings: FeedbackSettings | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI):
@@ -116,6 +123,8 @@ def create_app(
         application.state.user_access_service = None
         application.state.file_level_adjustment_service = None
         application.state.service_file_auth = None
+        application.state.feedback_service = None
+        application.state.feedback_result_consumer = None
         # 后注册的依赖先关闭；启动中途失败也按同样顺序清理已创建的资源。
         async with AsyncExitStack() as resources:
             knowledge = knowledge_settings or load_knowledge_settings()
@@ -249,6 +258,29 @@ def create_app(
             await review_service.start()
             resources.push_async_callback(deletion_review_service.close)
             await deletion_review_service.start()
+            feedback_config = feedback_settings or load_feedback_settings()
+            feedback_store = await asyncio.to_thread(SQLiteFeedbackStore, feedback_config.directory)
+            feedback_service = FeedbackService(
+                feedback_store,
+                service,
+                feedback_config,
+                client=client,
+                timeout_seconds=middleware.request_timeout_seconds,
+            )
+            application.state.feedback_service = feedback_service
+            resources.push_async_callback(feedback_service.close)
+            if middleware.enabled and feedback_config.result_consumer_enabled:
+                feedback_consumer = FeedbackResultConsumer(
+                    feedback_store,
+                    service,
+                    feedback_config,
+                    platform_code=middleware.platform_code,
+                    client=client,
+                    timeout_seconds=middleware.request_timeout_seconds,
+                )
+                application.state.feedback_result_consumer = feedback_consumer
+                resources.push_async_callback(feedback_consumer.close)
+                await feedback_consumer.start()
             yield
 
     application = FastAPI(title="知识沉淀注册中心后端", version="0.1.0", lifespan=lifespan)
@@ -259,7 +291,7 @@ def create_app(
         503: {'description': '中央认证或管理员依赖不可用'},
     })
     for router in (auth_router, user_router, platform_router, catalog_router, resource_router,
-                   ingestion_review_router, deletion_review_router):
+                   ingestion_review_router, deletion_review_router, feedback_router):
         api.include_router(router)
     application.include_router(api)
     application.include_router(resource_reader_router, prefix=API_PREFIX)

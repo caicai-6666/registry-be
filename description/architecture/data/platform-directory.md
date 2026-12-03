@@ -6,7 +6,7 @@
 
 ## 平台对象
 
-`app/model/platform.py` 的 `PlatformInfo` 是严格类型、不可变对象，只保留中间件的八个上游字段。字段缺失、类型错误、空白名称或描述、非法代号均拒绝；未知扩展字段不保留。
+`app/model/platform.py` 的 `PlatformInfo` 是严格类型、不可变对象，只保留中间件的九个上游字段（其中 `supports_auto_ops` 省略时缺省为 `false` 以兼容旧版中间件，存在时必须为严格布尔值，拒绝 `null` 或非布尔类型）。字段缺失、类型错误、空白名称或描述、非法代号均拒绝；未知扩展字段不保留。
 
 | 字段 | 类型 | 含义 |
 | --- | --- | --- |
@@ -16,10 +16,11 @@
 | `supports_a2a` | boolean | 配置声明的是否参与 A2A 协议。 |
 | `is_sub_management_platform` | boolean | 配置声明的是否为子管理平台。 |
 | `is_management_entry` | boolean | 配置声明的是否作为管理平台入口。 |
+| `supports_auto_ops` | boolean | 配置声明的是否参与自动化运维，缺省 `false`，仅保存在内部目录，不在 registry 平台列表中返回，不参与权限判断。 |
 | `a2aresponsibility` | string | 平台在 A2A 协作中的职责，必填且允许空字符串，仅保存在内部目录，不在 registry 平台列表中返回。 |
 | `is_alive` | boolean | 最近一次查询时，中间件内是否存在该平台的有效登录会话。 |
 
-`a2aresponsibility` 严格接收字符串并保留原文，缺失、null 或其他类型导致整次刷新失败；子管理平台非空职责规则由中间件配置端负责。
+`a2aresponsibility` 严格接收字符串并保留原文，缺失、null 或其他类型导致整次刷新失败；参与 A2A 的子管理平台非空职责规则由中间件配置端负责。`supports_auto_ops` 严格接收布尔值（省略时默认 `false`，`null` 或非布尔值导致整次刷新失败），不参与用户或管理员权限判断。
 
 三个能力与类型标记均为必填严格布尔值，原样保留；不参与用户或管理员权限判断。
 

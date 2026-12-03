@@ -15,6 +15,12 @@ from app.model.deletion import DeletionAcknowledgement, DeletionDelivery
 from app.model.middleware_user import (
     MiddlewareUserInfo, MiddlewareUserLoginStatus, MiddlewareUserPatch,
 )
+from app.model.feedback import (
+    MiddlewareFeedbackChannelStatus,
+    MiddlewareFeedbackPublishResponse,
+    MiddlewareFeedbackResultAck,
+    MiddlewareFeedbackResultDelivery,
+)
 
 _PLATFORM_LIST = TypeAdapter(list[PlatformInfo])
 
@@ -322,3 +328,111 @@ class MiddlewareClient:
         if response.status_code != 201:
             raise ValueError("文件等级调整发布必须返回 201")
         return IngestionResultPublished.model_validate(response.json()).message_id
+
+    async def get_feedback_channel_status(
+        self, *, token: SecretStr, userid: str,
+    ) -> MiddlewareFeedbackChannelStatus:
+        """查询当前反馈通道开启状态及当前用户在当前批次的提交状态。"""
+        if not isinstance(userid, str) or not userid.strip():
+            raise ValueError("查询反馈通道状态的 userid 不能为空白")
+        response = await self._http.get(
+            "middleware-service/api/feedbacks/channel-status",
+            params={"userid": userid},
+            headers={"Authorization": f"Bearer {token.get_secret_value()}"},
+        )
+        response.raise_for_status()
+        if response.status_code != 200:
+            raise ValueError("反馈通道状态查询必须返回 200")
+        return MiddlewareFeedbackChannelStatus.model_validate(response.json())
+
+    async def publish_feedback(
+        self,
+        *,
+        token: SecretStr,
+        userid: str,
+        page_url: str,
+        page_title: str | None,
+        category: Literal["bug", "feature", "data_issue"],
+        description: str,
+        suggestion: str | None,
+        request_id: str | None,
+        files: list[tuple[str, bytes, str, str]] | None = None,
+        timeout_seconds: float | None = None,
+    ) -> MiddlewareFeedbackPublishResponse:
+        """向中间件提交用户需求反馈；存在截图附件时改用 multipart/form-data。"""
+        headers = {"Authorization": f"Bearer {token.get_secret_value()}"}
+        kwargs: dict = {"headers": headers}
+        if timeout_seconds is not None:
+            kwargs["timeout"] = timeout_seconds
+
+        attachments = files or []
+        if attachments:
+            form_data: dict[str, str | list[str]] = {
+                "userid": userid,
+                "page_url": page_url,
+                "category": category,
+                "description": description,
+                "file_extensions": [file_extension for _, _, file_extension, _ in attachments],
+            }
+            if page_title is not None:
+                form_data["page_title"] = page_title
+            if suggestion is not None:
+                form_data["suggestion"] = suggestion
+            if request_id is not None:
+                form_data["request_id"] = request_id
+            multipart_files: list[tuple[str, tuple[str, bytes, str]]] = [
+                ("files", (file_name, content_bytes, content_type))
+                for file_name, content_bytes, _, content_type in attachments
+            ]
+            kwargs["data"] = form_data
+            kwargs["files"] = multipart_files
+        else:
+            payload: dict[str, object] = {
+                "userid": userid,
+                "page_url": page_url,
+                "category": category,
+                "description": description,
+            }
+            if page_title is not None:
+                payload["page_title"] = page_title
+            if suggestion is not None:
+                payload["suggestion"] = suggestion
+            if request_id is not None:
+                payload["request_id"] = request_id
+            kwargs["json"] = payload
+
+        response = await self._http.post("middleware-service/api/feedbacks/publish", **kwargs)
+        response.raise_for_status()
+        if response.status_code != 201:
+            raise ValueError("反馈发布成功响应必须为 201")
+        return MiddlewareFeedbackPublishResponse.model_validate(response.json())
+
+    async def pull_feedback_result(self, *, token: SecretStr) -> MiddlewareFeedbackResultDelivery | None:
+        """从中间件拉取一条待确认的用户反馈处理结果；队列为空返回 None。"""
+        response = await self._http.post(
+            "middleware-service/api/feedback-results/pull",
+            headers={"Authorization": f"Bearer {token.get_secret_value()}"},
+        )
+        response.raise_for_status()
+        if response.status_code == 204:
+            return None
+        if response.status_code != 200:
+            raise ValueError("反馈结果拉取必须返回 200 或 204")
+        return MiddlewareFeedbackResultDelivery.model_validate(response.json())
+
+    async def ack_feedback_result(self, *, token: SecretStr, message_id: str) -> MiddlewareFeedbackResultAck:
+        """向中间件确认反馈处理结果已在本地持久化落库。"""
+        if not isinstance(message_id, str) or not message_id.strip():
+            raise ValueError("反馈结果确认的 message_id 不能为空白")
+        response = await self._http.post(
+            "middleware-service/api/feedback-results/ack",
+            headers={"Authorization": f"Bearer {token.get_secret_value()}"},
+            json={"message_id": message_id},
+        )
+        response.raise_for_status()
+        if response.status_code != 200:
+            raise ValueError("反馈结果确认必须返回 200")
+        result = MiddlewareFeedbackResultAck.model_validate(response.json())
+        if result.message_id != message_id:
+            raise ValueError("反馈结果确认消息标识与请求不一致")
+        return result
