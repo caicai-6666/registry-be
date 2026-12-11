@@ -1,6 +1,6 @@
 # 文件原件与头像 API
 
-`resource` 路由负责读取正式存储的文件内容，文件基本信息列表见[正式文件目录 API](catalog.md)。本接口支持 PDF、图片、Office 文档及其他已保存的附件类型。下列路径和示例使用生产前缀与 Compose 端口 `23000`；直接执行 `python app/main.py` 时使用端口 `16000`，并在业务路径前加 `/dev`。
+`resource` 路由负责读取正式存储的文件内容，文件基本信息列表见[正式文件目录 API](catalog.md)。本接口支持 PDF、图片、Office 文档及其他已保存的附件类型。下列路径和示例使用生产前缀与 Compose 端口 `16000`；直接执行 `python app/main.py` 时同样使用端口 `16000`，并在业务路径前加 `/dev`。
 
 ## 接口目录
 
@@ -40,7 +40,7 @@
 **请求示例：**
 
 ```bash
-curl --fail 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/resource/avatar/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp' \
+curl --fail 'http://127.0.0.1:16000/knowledge-accumulation/registry/api/resource/avatar/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp' \
   -H 'Authorization: Bearer replace-with-user-access-token' \
   --output './avatar.webp'
 ```
@@ -114,10 +114,10 @@ X-Content-Type-Options: nosniff
 
 ### 请求示例
 
-替换资源 ID 与用户 token；示例使用 Compose 后端默认端口 `23000`。保存路径由调用方自行选择，不要求与服务端附件名一致。
+替换资源 ID 与用户 token；示例使用 Compose 后端默认端口 `16000`。保存路径由调用方自行选择，不要求与服务端附件名一致。
 
 ```bash
-curl --fail 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/resource/file/123' \
+curl --fail 'http://127.0.0.1:16000/knowledge-accumulation/registry/api/resource/file/123' \
   -H 'Authorization: Bearer 替换为当前模式的token' \
   --output './downloaded-file.pdf'
 ```
@@ -189,10 +189,10 @@ MP3 为 `audio/mpeg`，MP4 为 `video/mp4`，其他类别遵循正式原件接�
 
 ### 请求示例
 
-替换审核 ID 与用户 token；示例使用 Compose 后端默认端口 `23000`。
+替换审核 ID 与用户 token；示例使用 Compose 后端默认端口 `16000`。
 
 ```bash
-curl --fail 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/resource/ingestion/12' \
+curl --fail 'http://127.0.0.1:16000/knowledge-accumulation/registry/api/resource/ingestion/12' \
   -H 'Authorization: Bearer 替换为当前模式的token' \
   --output './pending-file.pdf'
 ```
@@ -262,7 +262,7 @@ X-Content-Type-Options: nosniff
 
 ```bash
 curl --fail-with-body \
-  'http://127.0.0.1:23000/knowledge-accumulation/registry/api/resource/authorized-file/123' \
+  'http://127.0.0.1:16000/knowledge-accumulation/registry/api/resource/authorized-file/123' \
   -H 'Authorization: Bearer <替换为用户access_token>' \
   -o original.pdf
 ```
@@ -316,7 +316,7 @@ Content-Disposition: attachment; filename="original.pdf"
 **请求示例：**
 
 ```bash
-curl --request POST 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/resource/service-authorized-file/1' \
+curl --request POST 'http://127.0.0.1:16000/knowledge-accumulation/registry/api/resource/service-authorized-file/1' \
   -H 'Authorization: Bearer replace-with-knowledge-platform-access-token' \
   -H 'Content-Type: application/json' \
   --data '{"userid":"employee-001"}' \

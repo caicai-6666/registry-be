@@ -76,10 +76,10 @@
 
 ### 请求示例
 
-替换用户 token，本地默认端口为 `23000`。
+替换用户 token，统一部署 Compose 与本机直接启动默认端口均为 `16000`（直接执行 `python app/main.py` 时业务路径前加 `/dev`）。
 
 ```bash
-curl 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/ingestion-review/list' \
+curl 'http://127.0.0.1:16000/knowledge-accumulation/registry/api/ingestion-review/list' \
   -H 'Authorization: Bearer 替换为当前模式的token'
 ```
 
@@ -168,17 +168,17 @@ curl 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/ingestion-revie
 
 ### 请求示例
 
-替换用户 token，本地默认端口为 `23000`。省略参数时查询自己的历史：
+替换用户 token，默认端口为 `16000`。省略参数时查询自己的历史：
 
 ```bash
-curl 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/ingestion-review/history' \
+curl 'http://127.0.0.1:16000/knowledge-accumulation/registry/api/ingestion-review/history' \
   -H 'Authorization: Bearer 替换为当前模式的token'
 ```
 
 指定审核员时对标识进行 URL 编码：
 
 ```bash
-curl --get 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/ingestion-review/history' \
+curl --get 'http://127.0.0.1:16000/knowledge-accumulation/registry/api/ingestion-review/history' \
   -H 'Authorization: Bearer 替换为当前模式的token' \
   --data-urlencode 'reviewer=注册中心审核员'
 ```
@@ -248,7 +248,7 @@ curl --get 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/ingestion
 替换审核 ID 与用户 token；部署使用 `/dev` 前缀时，在完整路径前补上 `/dev`：
 
 ```bash
-curl --request POST 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/ingestion-review/12/recommendations' \
+curl --request POST 'http://127.0.0.1:16000/knowledge-accumulation/registry/api/ingestion-review/12/recommendations' \
   -H 'Authorization: Bearer 替换为当前模式的token'
 ```
 
@@ -328,7 +328,7 @@ curl --request POST 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/
 替换审核 ID 与用户 token；通过时选择已有通行证：
 
 ```bash
-curl --request POST 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/ingestion-review/12/decision' \
+curl --request POST 'http://127.0.0.1:16000/knowledge-accumulation/registry/api/ingestion-review/12/decision' \
   -H 'Authorization: Bearer 替换为当前模式的token' \
   -H 'Content-Type: application/json' \
   --data '{"approved":true,"file_level":2,"passport":["existing-passport"],"generate_new_passport":true,"note":"同意入库并新建通行证"}'
@@ -337,7 +337,7 @@ curl --request POST 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/
 拒绝入库：
 
 ```bash
-curl --request POST 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/ingestion-review/12/decision' \
+curl --request POST 'http://127.0.0.1:16000/knowledge-accumulation/registry/api/ingestion-review/12/decision' \
   -H 'Authorization: Bearer 替换为当前模式的token' \
   -H 'Content-Type: application/json' \
   --data '{"approved":false,"note":"材料不完整，请补充后重新申请"}'

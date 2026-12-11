@@ -88,10 +88,10 @@
 
 ### 请求示例
 
-替换登录 token；本地直接启动默认端口为 `23000`，容器内部为 `8000`。
+替换登录 token；统一部署 Compose 与本机直接启动默认端口均为 `16000`（容器内部为 `8000`），直接执行 `python app/main.py` 时业务路径前加 `/dev`。
 
 ```bash
-curl 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/platform/list' \
+curl 'http://127.0.0.1:16000/knowledge-accumulation/registry/api/platform/list' \
   -H 'Authorization: Bearer 替换为当前模式的token'
 ```
 
@@ -149,7 +149,7 @@ curl 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/platform/list' 
 替换 URL 或token后执行：
 
 ```bash
-curl 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/platform/sync-time' \
+curl 'http://127.0.0.1:16000/knowledge-accumulation/registry/api/platform/sync-time' \
   -H 'Authorization: Bearer 替换为当前模式的token'
 ```
 

@@ -23,6 +23,7 @@
 | 正式存储 | 人工批准后写入正式资源；删除批准后移除资源并保留原件和审核快照。 | MySQL/MyVector 的镜像与首次建表由统一部署提供。 |
 | 人员与权限 | 查询共享人员目录；手动刷新姓名、全部一级部门、任职资料及在职状态；增量维护文件权限和平台管理员；新平台首次发现为在职员工初始化缺失的 0 级文件权限（不授管理员）。 | 知识后端负责首次员工初始化、登录、头像存储及用户/管理员全表注册。 |
 | 文件授权 | 管理入口验证 registry 管理权；独立用户和可信后台入口按实时文件等级授权。 | 中间件提供中央用户查询、平台身份校验和管理员名单。 |
+| 用户反馈 | 负责管理员反馈提交、截图校验落盘、个人反馈查询与后台消费处理结果。 | 中间件负责限流与上下行队列流转；运维平台负责受理并推送处理结果。 |
 
 注册中心不签发用户登录 token，不建立本地登录缓存，不维护与知识后端分叉的人员或权限副本。中央全表发布、首次入职及 registry 文件权限变更使用共享 MySQL gate 协调；HTTP 超时后的远端迟到提交仍需核对，详见[平台权限初始化](capability/application/platform-permission-initialization.md)。
 
@@ -64,7 +65,7 @@
 
 ## 存储与运行边界
 
-正式资源写入 MySQL `resources`；入库和删除的待审、历史、恢复凭据及辅助审计保存在 SQLite，默认位置为 `data/review-log/registry.db`。待审附件、正式原件及删除保留原件分别由受控目录管理，详见[审核文件存储](capability/infrastructure/review-file-storage.md)。
+正式资源写入 MySQL `resources`；入库和删除的待审、历史、恢复凭据及辅助审计保存在 SQLite，默认位置为 `data/review-log/registry.db`。待审附件、正式原件及删除保留原件分别由受控目录管理，详见[审核文件存储](capability/infrastructure/review-file-storage.md)。用户需求反馈与处理结果保存在独立目录 `data/feedback/`（包含 `feedbacks.db` 与 `files/` 截图副本），与审核库完全隔离，契约见[用户需求反馈 API](api/feedback.md)。
 
 部署采用单实例、单 worker，MySQL 与后端数据使用独立命名卷。新空卷初始化已包含员工任职资料和多部门字段；已有卷不会因重建镜像自动升级。SQLite 由后端初始化和升级，MySQL 结构由部署或显式迁移维护。入口、前缀、配置覆盖和数据迁移见[运行配置](capability/application/runtime.md)。
 

@@ -48,7 +48,7 @@
 **请求示例：** 替换 `REPLACE_LOGIN_CODE`。
 
 ```bash
-curl -X GET 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/deletion-review/list' \
+curl -X GET 'http://127.0.0.1:16000/knowledge-accumulation/registry/api/deletion-review/list' \
   -H 'Authorization: Bearer REPLACE_LOGIN_CODE'
 ```
 
@@ -99,7 +99,7 @@ curl -X GET 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/deletion
 **请求示例：** 替换token及审核员标识。
 
 ```bash
-curl -X GET --get 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/deletion-review/history' \
+curl -X GET --get 'http://127.0.0.1:16000/knowledge-accumulation/registry/api/deletion-review/history' \
   -H 'Authorization: Bearer REPLACE_LOGIN_CODE' \
   --data-urlencode 'reviewer=审核员标识'
 ```
@@ -168,7 +168,7 @@ curl -X GET --get 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/de
 **请求示例：** 替换token和路径中的审核 ID。
 
 ```bash
-curl -X POST 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/deletion-review/7/decision' \
+curl -X POST 'http://127.0.0.1:16000/knowledge-accumulation/registry/api/deletion-review/7/decision' \
   -H 'Authorization: Bearer REPLACE_LOGIN_CODE' \
   -H 'Content-Type: application/json' \
   -d '{"approved":true,"note":"## 同意删除"}'

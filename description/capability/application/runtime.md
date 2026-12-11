@@ -176,7 +176,7 @@ docker logs -f registry-be-dev
 | --- | --- |
 | 共享人员库 | `employees.employment_status` 为非空 `VARCHAR(16)`，默认 `employed`，约束只允许 `employed`／`resigned`。字段缺失会使人员列表和刷新失败。 |
 | 新空卷初始化 | 当前统一部署 `mysql/init/001-schema.sql` 已包含员工在职状态、多部门、任职资料及约束。仅用于空卷初始化，不可用于升级已有库。 |
-| 已有数据卷 | 核对实际表定义；缺列时由数据库维护者执行知识后端 [022 迁移](../../../../knowledge-accumulation-be/schema/022-employee-employment-status.sql)。已迁移不重复执行，不清空卷；重建镜像不会升级旧表。 |
+| 已有数据卷 | 核对实际表定义；历史 022 迁移脚本已归并入统一初始化 `001-schema.sql`（不再单独保留于知识后端），缺列或缺少约束时按 [MySQL 镜像说明](../../../../knowledge-accumulation-deploy/mysql/readme.md#初始化与数据边界)手工补齐。已迁移不重复执行，不清空卷；重建镜像不会升级旧表。 |
 | 中间件 | 用户资料更新接受并返回 `employment_status`。registry 写入状态时要求回执一致；不支持会保留待同步项并报错。 |
 | 前端 | 用户列表按 `employment_status` 区分在职／离职；手动推荐调用 `POST /ingestion-review/{review_id}/recommendations`，成功后替换建议列表。 |
 | 请求等待 | 当前推荐为同步 HTTP；核对浏览器、前端 Nginx 和外层网关的超时。现有 registry-fe 模板为 `proxy_read_timeout 660s`，宿主机配置需独立同步，重建后端镜像不会更新网关。660 秒也不保证覆盖所有候选批次的最坏耗时。 |
@@ -208,7 +208,7 @@ Compose 使用 `backend-data:/workspace/data` 持久化运行数据。头像缓�
 
 接入用户需求反馈通道与 `supports_auto_ops` 兼容时，新增 `python-multipart` 依赖与 6 项 `REGISTRY_FEEDBACK_*` 环境变量，不涉及 MySQL 迁移；上线前须先更新 `middleware-service`、补齐 deploy `.env` 的反馈变量并重建 `backend` 镜像。
 
-Compose 同时提供 `registry-frontend` 服务（默认宿主机端口 `23080`），容器内 Nginx 直接向 `backend:8000` 转发完整生产 API 路径。前端与知识入口需要外层网关提供同源访问，详见[统一部署说明](../../../../knowledge-accumulation-deploy/readme.md#注册中心前端)。
+Compose 同时提供 `registry-frontend` 服务（默认宿主机端口 `16080`），容器内 Nginx 直接向 `backend:8000` 转发完整生产 API 路径。前端与知识入口需要外层网关提供同源访问，详见[统一部署说明](../../../../knowledge-accumulation-deploy/readme.md#注册中心前端)。
 
 容器内的 `127.0.0.1` 指向后端容器自身，不能直接使用本机开发的 MySQL 地址连接其他容器。宿主机知识后端必须监听容器可达的接口；仅监听 `127.0.0.1` 在部分部署环境中不可达。
 

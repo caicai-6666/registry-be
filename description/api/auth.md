@@ -37,7 +37,7 @@
 **请求示例：**
 
 ```bash
-curl 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/auth/me' \
+curl 'http://127.0.0.1:16000/knowledge-accumulation/registry/api/auth/me' \
   -H 'Authorization: Bearer replace-with-user-access-token'
 ```
 

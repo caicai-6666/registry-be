@@ -32,6 +32,7 @@
 | 人员与授权管理 | 查询员工和部门、刷新姓名/全部部门/任职资料，增量维护文件权限与平台管理员。 |
 | 文件等级调整 | 管理员调整正式文件等级，保存变更日志并向来源平台发布通知。 |
 | 身份与文件授权 | 管理接口校验中央登录及 registry 管理权；独立原件入口分别支持用户 token 和可信知识后端平台 token。 |
+| 用户需求反馈 | 注册中心管理员可探测反馈通道状态、提交反馈与截图，本地持久化保存个人反馈并在后台轮询消费中间件处理结果。 |
 
 ---
 
@@ -52,6 +53,8 @@
 | `data/review-log/tmp-file/ingestion/<平台>/` | 待入库审核原件。 |
 | `data/resource/<平台>/` | 正式入库原件。 |
 | `data/review-log/tmp-file/deletion/<平台>/` | 删除成功后的原件保留目录，暂不自动清理。 |
+| `data/feedback/feedbacks.db` | 用户需求反馈独立 SQLite 数据库（与审核库隔离）。 |
+| `data/feedback/files/` | 用户需求反馈截图的 SHA-256 本地校验副本目录。 |
 
 业务名称 `name` 与磁盘文件名 `file_url` 相互独立，后者只保存带后缀的文件名。审核记录通过资源唯一 ID 关联正式文件；删除后的历史信息直接从 SQLite 读取。详细定义见[资源表契约](description/architecture/data/resource.md)、[审核表契约](description/architecture/data/review.md)与[通行证数组契约](description/architecture/data/passport.md)。
 
@@ -124,8 +127,9 @@ chmod 600 .env
 | 模型认证 | 两组独立的 `VLLM_*_API_KEY`，无需认证时留空。 |
 | 消费开关 | `INGESTION_ENABLED`、`DELETION_ENABLED` 分别控制后台申请接收。 |
 | 头像代理 | `KNOWLEDGE_ACCUMULATION_BASE_URL`，填写容器或本机可达的知识后端根地址；缓存由 `KNOWLEDGE_ACCUMULATION_AVATAR_CACHE_SECONDS` 控制。 |
-| 通讯录刷新 | 按需配置 `DINGTALK_APP_KEY`、`DINGTALK_APP_SECRET`，仅用于已有员工姓名、部门及任职资料刷新。 |
+| 通讯录刷新 | 按需配置 `DINGTALK_APP_KEY`、`DINGTALK_APP_SECRET`（及可选固定出口代理 `DINGTALK_PROXY_URL`），仅用于已有员工姓名、部门及任职资料刷新。 |
 | 用户认证 | 用户在知识后端登录；registry 使用 `AUTH_REQUEST_TIMEOUT_SECONDS` 配置中央 token 查询超时。 |
+| 用户反馈 | `FEEDBACK_DIRECTORY`、`FEEDBACK_RESULT_*` 与 `FEEDBACK_MAX_*`，控制反馈目录、结果轮询与截图上限。 |
 
 用户登录模式和钉钉登录凭据在 `knowledge-accumulation-be` 配置，registry 不再加载开发固定 token 或钉钉登录配置。两后端需读取同一权威人员与权限数据源；注册中心保留人员权限增量更新和平台管理员维护。
 
@@ -187,9 +191,9 @@ docker compose ps
 
 | registry 入口 | 默认地址 |
 | --- | --- |
-| 后端 API | `http://127.0.0.1:23000/knowledge-accumulation/registry/api` |
-| Swagger | `http://127.0.0.1:23000/docs` |
-| 前端 | `http://127.0.0.1:23080/knowledge-accumulation/registry/` |
+| 后端 API | `http://127.0.0.1:16000/knowledge-accumulation/registry/api` |
+| Swagger | `http://127.0.0.1:16000/docs` |
+| 前端 | `http://127.0.0.1:16080/knowledge-accumulation/registry/` |
 
 后端容器工作目录为 `/workspace`，内部端口 `8000`。`BACKEND_PORT`、`REGISTRY_FRONTEND_PORT` 可修改宿主机端口，默认只绑定 `127.0.0.1`。外层 HTTPS 网关须将 registry 子路径优先转发到其前端，并让知识统一入口与 registry 页面共用同一源，以读取统一入口保存的用户 token。
 
@@ -213,9 +217,10 @@ Authorization: Bearer <access_token>
 | 员工、部门、资料刷新与授权维护 | [人员管理 API](description/api/user.md) |
 | 平台列表、下次同步时间 | [平台查看 API](description/api/platform.md) |
 | 正式文件基本信息与通行证 | [文件目录 API](description/api/catalog.md) |
-| 正式原件、待入库原件 | [文件读取 API](description/api/resource.md) |
+| 正式原件、待入库原件、反馈截图 | [文件读取 API](description/api/resource.md) |
 | 待入库列表、审核历史、最终决定 | [入库审核 API](description/api/ingestion-review.md) |
 | 待删除列表、审核历史、最终决定 | [删除审核 API](description/api/deletion-review.md) |
+| 反馈通道、提交与结果查询 | [用户需求反馈 API](description/api/feedback.md) |
 
 同一用户重新登录后，中央旧 token 立即失效；registry 不维护另一份本地用户 token 映射或固定 TTL，重启不会自行撤销中央用户会话。未知或过期 token 返回 401，中央用户或管理员查询故障返回 503；`GET /auth/me` 只返回中央 `userid`、`username` 并验证注册中心管理权限，旧 registry 登录接口已移除。详情见[中央用户认证](description/capability/infrastructure/middleware-user.md)。
 

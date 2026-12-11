@@ -82,10 +82,10 @@
 
 ### 请求示例
 
-替换用户 token；本地直接启动默认端口为 `23000`。
+替换用户 token；统一部署 Compose 与本机直接启动默认端口均为 `16000`（直接执行 `python app/main.py` 时业务路径前加 `/dev`）。
 
 ```bash
-curl 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/catalog/list' \
+curl 'http://127.0.0.1:16000/knowledge-accumulation/registry/api/catalog/list' \
   -H 'Authorization: Bearer 替换为当前模式的token'
 ```
 
@@ -162,7 +162,7 @@ HTTP 测试使用隔离仓库，应用测试目录位于 `tests/tmp` 并在结�
 ### 请求示例
 
 ```bash
-curl -X POST 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/catalog/adjust-file-level' \
+curl -X POST 'http://127.0.0.1:16000/knowledge-accumulation/registry/api/catalog/adjust-file-level' \
   -H 'Authorization: Bearer 替换为用户token' \
   -H 'Content-Type: application/json' \
   --data '{"resource_id":123,"file_level":5,"note":"重新定级"}'
@@ -234,7 +234,7 @@ curl -X POST 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/catalog
 ### 请求示例
 
 ```bash
-curl 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/catalog/file-level-history' \
+curl 'http://127.0.0.1:16000/knowledge-accumulation/registry/api/catalog/file-level-history' \
   -H 'Authorization: Bearer 替换为用户token'
 ```
 

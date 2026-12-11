@@ -50,7 +50,7 @@
 **请求示例：**
 
 ```bash
-curl 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/user/user-list' \
+curl 'http://127.0.0.1:16000/knowledge-accumulation/registry/api/user/user-list' \
   -H 'Authorization: Bearer replace-with-user-access-token'
 ```
 
@@ -85,7 +85,7 @@ curl 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/user/user-list'
 **请求示例：**
 
 ```bash
-curl 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/user/department-list' \
+curl 'http://127.0.0.1:16000/knowledge-accumulation/registry/api/user/department-list' \
   -H 'Authorization: Bearer replace-with-user-access-token'
 ```
 
@@ -131,7 +131,7 @@ refreshed_users是本次成功刷新人数，不含跳过员工；skipped_users�
 **请求示例：**
 
 ```bash
-curl --request POST 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/user/refresh-all' \
+curl --request POST 'http://127.0.0.1:16000/knowledge-accumulation/registry/api/user/refresh-all' \
   -H 'Authorization: Bearer replace-with-user-access-token'
 ```
 
@@ -184,7 +184,7 @@ userid必填。platform_permissions和platform_admins至少一个非空；未指
 **请求示例：**
 
 ```bash
-curl --request POST 'http://127.0.0.1:23000/knowledge-accumulation/registry/api/user/update-permissions' \
+curl --request POST 'http://127.0.0.1:16000/knowledge-accumulation/registry/api/user/update-permissions' \
   -H 'Authorization: Bearer replace-with-user-access-token' \
   -H 'Content-Type: application/json' \
   --data '{"userid":"employee-001","platform_permissions":{"contract-pheno":3},"platform_admins":{"contract-pheno":true}}'
